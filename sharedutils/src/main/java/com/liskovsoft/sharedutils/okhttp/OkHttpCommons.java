@@ -43,7 +43,9 @@ final class OkHttpCommons {
     public static final long CONNECT_TIMEOUT_MS = 20_000;
     public static final long READ_TIMEOUT_MS = 20_000;
     public static final long WRITE_TIMEOUT_MS = 20_000;
-    public static boolean enableProfiler = true;
+    // The profiler copies complete request/response bodies into logcat. Large YouTube player
+    // responses make that expensive on TV hardware and may expose account/session data.
+    public static boolean enableProfiler = false;
 
     private OkHttpCommons() {
 
@@ -335,7 +337,9 @@ final class OkHttpCommons {
 
     private static void addLogger(OkHttpClient.Builder okBuilder) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+        // Keep debug diagnostics lightweight. BODY logging copies very large
+        // YouTube payloads into logcat and can delay playback startup.
+        logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
         okBuilder.addInterceptor(logging);
     }
 

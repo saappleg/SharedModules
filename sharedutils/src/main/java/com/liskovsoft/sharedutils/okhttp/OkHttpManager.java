@@ -25,7 +25,7 @@ public class OkHttpManager {
     }
 
     public static OkHttpManager instance() {
-        return instance(true); // profiler is enabled by default
+        return instance(false); // full-body profiler is opt-in; BASIC timing logs remain enabled
     }
 
     public static OkHttpManager instance(boolean enableProfiler) {
