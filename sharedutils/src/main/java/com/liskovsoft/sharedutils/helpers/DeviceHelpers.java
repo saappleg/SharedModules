@@ -339,6 +339,8 @@ public final class DeviceHelpers {
             return -1;
         }
 
+        int maxHeight = -1;
+
         try {
             MediaCodecInfo[] codecInfos = new MediaCodecList(MediaCodecList.ALL_CODECS).getCodecInfos();
 
@@ -352,8 +354,18 @@ public final class DeviceHelpers {
                 for (String type : types) {
                     if (type.equalsIgnoreCase(mimeType)) {
                         CodecCapabilities capabilities = codecInfo.getCapabilitiesForType(type);
+                        if (capabilities == null || capabilities.getVideoCapabilities() == null) {
+                            continue;
+                        }
+
                         Range<Integer> heights = capabilities.getVideoCapabilities().getSupportedHeights();
-                        return heights.getUpper();
+                        if (heights != null) {
+                            // A device may expose more than one hardware decoder for a MIME type.
+                            // Do not trust the first entry: vendor and Google codecs can report
+                            // different limits.  Keep the highest real capability so 2160p/AV1
+                            // remain available when any hardware decoder supports them.
+                            maxHeight = Math.max(maxHeight, heights.getUpper());
+                        }
                     }
                 }
             }
@@ -361,7 +373,7 @@ public final class DeviceHelpers {
             // cannot get MediaCodecList
         }
 
-        return -1;
+        return maxHeight;
     }
 
     /**
