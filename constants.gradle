@@ -1,8 +1,6 @@
 project.ext {
-    // ExoPlayer (Android Codec APIs) requires API 16+
-    // Leanback requires API 17+
-    // j2v8 6.2.1 requires API 18+
-    minSdkVersion = 17
+    // RelayTube targets two Android 14 / Google TV devices only.
+    minSdkVersion = 34
     // Fix AppSettingsActivity crash: "Only fullscreen opaque activities can request orientation".
     // Error happen only on Android 8.0 (api 26) when you set activity orientation in manifest.
     // Possible fix is to set targetSdkVersion to 26.
@@ -19,19 +17,21 @@ project.ext {
     // - No popup notifications
     // - Backup/restore can access to the external directory
     // - Disabled auto start of the background service (e.g. remote control service)
-    targetSdkVersion = 27 // 29 latest with lecacy storage access, 27 - latest with mouse dpad emulaton
-    compileSdkVersion = 34
-    buildToolsVersion = '30.0.3'
+    targetSdkVersion = 35
+    compileSdkVersion = 35
+    buildToolsVersion = '35.0.0'
     //gradleVersion = '6.9.1' // https://developer.android.com/studio/releases/gradle-plugin#updating-gradle
     //androidGradleVersion = '4.0.0+' // last version compatible with IntellJ 2020.3
     
     testSupportVersion = '0.5'
     testXSupportVersion = '1.1.0'
-    kotlinVersion = '1.8.10' // latest for android-gradle 4.0.0 https://mvnrepository.com/artifact/org.jetbrains.kotlin/kotlin-stdlib-jdk7
+    kotlinVersion = '2.0.21'
     kotlinxVersion = '1.7.3' // https://mvnrepository.com/artifact/org.jetbrains.kotlinx/kotlinx-coroutines-android
     // NOTE: Kotlin core 1.7.0 has 'resource android:attr/lStar not found' error (dialog black background bug)
-    kotlinCoreXVersion = '1.12.0' // latest for sdk 17. https://mvnrepository.com/artifact/androidx.core/core-ktx
-    coreXVersion = '1.9.0' // the latest compatible with kotlin core and cronet 119
+    // Current Core KTX releases compile their inline APIs for JVM 11. RelayTube deliberately
+    // emits Java 8 bytecode, so keep the newest compatible Core line until that target changes.
+    kotlinCoreXVersion = '1.12.0'
+    coreXVersion = '1.9.0'
     appCompatXVersion = '1.2.0' // old: 1.0.0
     leanbackXVersion = '1.0.0'
     viewpagerXVersion = '1.0.0'
@@ -40,7 +40,9 @@ project.ext {
     interpolatorXVersion = '1.0.0'
     cardviewXVersion = '1.0.0'
     legacySupportV4XVersion = '1.0.0'
-    annotationXVersion = '1.1.0'
+    // Media3 1.10.x uses @RequiresExtension, added after the legacy 1.1 line.
+    // Keep this current so the whole build resolves one compatible annotation API.
+    annotationXVersion = '1.10.0'
     recyclerviewXVersion = '1.1.0'
     preferenceXVersion = '1.1.0' // Note: 1.2.0 Requires multiple androidx.lifecycle libs
     mediaXVersion = '1.2.0' // exoplayer fix
@@ -69,10 +71,9 @@ project.ext {
     amazonExoplayerVersion = '2.10.6'
     amazonExoplayerJitpackVersion = 'amazon~r2.12.1-SNAPSHOT'
     // playServicesCronetVersion = '18.0.1'
-    // cronetApiVersion = '119.6045.31' // for testing (latest with Java 14 support) https://mvnrepository.com/artifact/org.chromium.net/cronet-api
-    cronetApiVersion = '105.5195.68' // latest version with Android 4.4 support
-    // cronetApiVersion = '98.4758.101' // fast too
-    // cronetApiVersion = '75.3770.101' // the fastest one (best choice)
+    // 143.7445.0 is the latest non-transitional embedded Cronet release. Newer 500.x API
+    // artifacts are empty compatibility shims and require a separate migration to `cronet`.
+    cronetApiVersion = '143.7445.0'
     cronetOkHttpVersion = '0.1.0'
     
     espressoVersion = '3.2.0'
@@ -81,15 +82,14 @@ project.ext {
     jsonPathVersion = '2.4.0'
     
     ottoVersion = '1.3.8'
-    okhttpVersion = '3.12.13' // Latest version with Android 4+ support
-    // okhttpVersion = '4.9.1'
-    okhttpProfilerVersion = '1.0.8' // Android 5+!!! (fix: force global okhttp)
-    okhttpBrotliVersion = '4.1.0' // Latest version with Android 4+ support
-    // okhttpBrotliVersion = '4.9.1'
-    okioVersion = '2.10.0' // Old
-    // okioVersion = '3.0.0-alpha.4'
+    // OkHttp 4.12+ marks the Java bridge APIs used by the protected YouTube protocol module as
+    // Kotlin errors and ships JVM 11 inline code. Keep the Java 8-compatible 3.12 LTS line
+    // until that module can be migrated outside this player-focused pass.
+    okhttpVersion = '3.12.13'
+    okhttpProfilerVersion = '1.0.8' // force the single project-wide OkHttp line
+    okhttpBrotliVersion = '4.1.0'
+    okioVersion = '2.10.0'
     
-    multiDexVersion = '2.0.1' // crashlytics fix on Android 4.4
     stethoVersion = '1.5.0' // Chrome Dev Tools
     glideVersion = '4.11.0'
     webpDecoderVersion = '2.0.' + glideVersion // should end with glide version
@@ -140,7 +140,7 @@ project.ext {
     netcipherVersion = '2.1.0'
     
     florianingerlRegexVersion = '1.1.11'
-    webkitVersion = '1.11.0' // Latest with Android 4.4 support
+    webkitVersion = '1.17.0'
     nanojsonVersion = '1.7'
     conscryptVersion = '2.5.3'
 }
