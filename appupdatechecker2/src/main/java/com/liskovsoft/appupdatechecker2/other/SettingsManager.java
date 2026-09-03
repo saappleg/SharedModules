@@ -16,6 +16,7 @@ public class SettingsManager {
     private static final String PREF_MAIN_HOST = "main_host";
     private final Context mContext;
     private final SharedPreferences mPrefs;
+    private String mUpdateChannel;
 
     public SettingsManager(Context context) {
         Log.d(TAG, "Starting...");
@@ -30,35 +31,35 @@ public class SettingsManager {
 
     public long getLastCheckedMs() {
         // Do not store as var cause object not persistent in memory!
-        return mPrefs.getLong(PREF_LAST_CHECKED_MS, 0);
+        return mPrefs.getLong(getScopedKey(PREF_LAST_CHECKED_MS), 0);
     }
 
     public void setLastCheckedMs(long milliseconds) {
-        mPrefs.edit().putLong(PREF_LAST_CHECKED_MS, milliseconds).apply();
+        mPrefs.edit().putLong(getScopedKey(PREF_LAST_CHECKED_MS), milliseconds).apply();
     }
 
     public String getApkPath() {
-        return mPrefs.getString(PREF_APK_PATH, null);
+        return mPrefs.getString(getScopedKey(PREF_APK_PATH), null);
     }
 
     public void setApkPath(String path) {
-        mPrefs.edit().putString(PREF_APK_PATH, path).apply();
+        mPrefs.edit().putString(getScopedKey(PREF_APK_PATH), path).apply();
     }
 
     public String getLatestVersionName() {
-        return mPrefs.getString(PREF_LATEST_VERSION_NAME, null);
+        return mPrefs.getString(getScopedKey(PREF_LATEST_VERSION_NAME), null);
     }
 
     public void setLatestVersionName(String lastVersionName) {
-        mPrefs.edit().putString(PREF_LATEST_VERSION_NAME, lastVersionName).apply();
+        mPrefs.edit().putString(getScopedKey(PREF_LATEST_VERSION_NAME), lastVersionName).apply();
     }
 
     public int getLatestVersionNumber() {
-        return mPrefs.getInt(PREF_LATEST_VERSION_NUMBER, 0);
+        return mPrefs.getInt(getScopedKey(PREF_LATEST_VERSION_NUMBER), 0);
     }
 
     public void setLatestVersionNumber(int latestVersionNumber) {
-        mPrefs.edit().putInt(PREF_LATEST_VERSION_NUMBER, latestVersionNumber).apply();
+        mPrefs.edit().putInt(getScopedKey(PREF_LATEST_VERSION_NUMBER), latestVersionNumber).apply();
     }
 
     public long getMinIntervalMs() {
@@ -76,5 +77,13 @@ public class SettingsManager {
 
     public String getPreferredHost() {
         return mPrefs.getString(PREF_MAIN_HOST, null);
+    }
+
+    public void setUpdateChannel(String channel) {
+        mUpdateChannel = channel != null && !channel.trim().isEmpty() ? channel.trim() : null;
+    }
+
+    private String getScopedKey(String key) {
+        return mUpdateChannel == null ? key : key + "_" + mUpdateChannel;
     }
 }

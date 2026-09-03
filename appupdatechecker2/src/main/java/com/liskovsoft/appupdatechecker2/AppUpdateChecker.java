@@ -2,7 +2,10 @@ package com.liskovsoft.appupdatechecker2;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
+import android.os.Build;
 import com.liskovsoft.appupdatechecker2.core.AppDownloader;
 import com.liskovsoft.appupdatechecker2.core.AppDownloaderListener;
 import com.liskovsoft.appupdatechecker2.core.AppVersionChecker;
@@ -81,6 +84,13 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
 
     public void forceCheckForUpdates(String[] updateManifestUrls) {
         checkForUpdatesInt(updateManifestUrls);
+    }
+
+    /**
+     * Isolates cached update state between channels that may share an app id.
+     */
+    public void setUpdateChannel(String channel) {
+        mSettingsManager.setUpdateChannel(channel);
     }
 
     private void checkForUpdatesInt(String[] updateManifestUrls) {
@@ -201,7 +211,74 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
         if (!FileHelpers.isFreshFile(path, FRESH_TIME_MS)) {
             return false;
         }
-        PackageInfo archInfo = mContext.getPackageManager().getPackageArchiveInfo(path, 0);
-        return archInfo != null && mContext.getPackageName().equals(archInfo.packageName);
+        PackageManager packageManager = mContext.getPackageManager();
+        int packageInfoFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+        PackageInfo installedInfo;
+        PackageInfo archiveInfo = packageManager.getPackageArchiveInfo(path, packageInfoFlags);
+
+        try {
+            installedInfo = packageManager.getPackageInfo(mContext.getPackageName(), packageInfoFlags);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+
+        return archiveInfo != null
+                && mContext.getPackageName().equals(archiveInfo.packageName)
+                && hasCompatibleSignature(installedInfo, archiveInfo);
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean hasCompatibleSignature(PackageInfo installedInfo, PackageInfo archiveInfo) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                && installedInfo.signingInfo != null
+                && archiveInfo.signingInfo != null) {
+            Signature[] installedSigners = installedInfo.signingInfo.hasMultipleSigners()
+                    ? installedInfo.signingInfo.getApkContentsSigners()
+                    : installedInfo.signingInfo.getApkContentsSigners();
+            Signature[] archiveSigners = archiveInfo.signingInfo.hasMultipleSigners()
+                    ? archiveInfo.signingInfo.getApkContentsSigners()
+                    : archiveInfo.signingInfo.getApkContentsSigners();
+
+            if (sameSignatures(installedSigners, archiveSigners)) {
+                return true;
+            }
+
+            // Android permits a signing-key rotation when the new APK carries
+            // the installed certificate in its signing history.
+            Signature[] archiveHistory = archiveInfo.signingInfo.getSigningCertificateHistory();
+            return containsAll(archiveHistory, installedSigners);
+        }
+
+        return sameSignatures(installedInfo.signatures, archiveInfo.signatures);
+    }
+
+    private boolean sameSignatures(Signature[] first, Signature[] second) {
+        return first != null && second != null && first.length == second.length && containsAll(first, second)
+                && containsAll(second, first);
+    }
+
+    private boolean containsAll(Signature[] signatures, Signature[] expected) {
+        if (signatures == null || expected == null) {
+            return false;
+        }
+
+        for (Signature expectedSignature : expected) {
+            boolean found = false;
+
+            for (Signature signature : signatures) {
+                if (expectedSignature.equals(signature)) {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
