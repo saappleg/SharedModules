@@ -270,7 +270,12 @@ public class AppVersionChecker {
             JSONObject jo = null;
             try {
                 DownloadManager manager = new DownloadManager(mContext);
-                MyRequest request = new MyRequest(urlStr);
+                // Rolling GitHub release assets can otherwise remain in the
+                // device's OkHttp cache after a new beta is published.
+                Uri requestUri = urlStr.buildUpon()
+                        .appendQueryParameter("cache", String.valueOf(System.currentTimeMillis()))
+                        .build();
+                MyRequest request = new MyRequest(requestUri);
                 long reqId = manager.enqueue(request);
 
                 InputStream content = manager.getStreamForDownloadedFile(reqId);
