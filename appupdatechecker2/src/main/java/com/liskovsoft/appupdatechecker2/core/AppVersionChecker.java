@@ -119,17 +119,33 @@ public class AppVersionChecker {
             }
         });
 
+        mVersionInfo = jo.optJSONObject("package");
+        if (mVersionInfo == null) {
+            throw new JSONException("Missing or invalid package object in update manifest");
+        }
+
         for (final Iterator<String> i = jo.keys(); i.hasNext(); ) {
             final String versionName = i.next();
             if (versionName.equals("package")) {
-                mVersionInfo = jo.getJSONObject(versionName);
                 continue;
             }
-            final JSONObject versionInfo = jo.getJSONObject(versionName);
+
+            // Keep the manifest extensible. Channel and other metadata may be
+            // represented by strings or arrays at the top level; only entries
+            // with a JSON object and versionCode describe an app version.
+            final JSONObject versionInfo = jo.optJSONObject(versionName);
+            if (versionInfo == null || !versionInfo.has("versionCode")) {
+                continue;
+            }
+
             versionInfo.put("versionName", versionName);
 
             final int versionCode = versionInfo.getInt("versionCode");
             versionMap.put(versionCode, versionInfo);
+        }
+
+        if (versionMap.isEmpty()) {
+            throw new JSONException("Update manifest contains no version entries");
         }
         final int latestVersionNumber = versionMap.firstKey();
         final String latestVersionName = versionMap.get(latestVersionNumber).getString("versionName");
