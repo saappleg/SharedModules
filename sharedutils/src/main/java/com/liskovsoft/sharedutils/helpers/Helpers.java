@@ -524,11 +524,12 @@ public final class Helpers {
     }
 
     public static boolean isAndroidTVLauncher(Context context) {
-        return  isPackageExists(context, "com.amazon.tv.leanbacklauncher") || // port of the official Android TV launcher (https://github.com/tsynik/LeanbackLauncher)
-                isPackageExists(context, "com.google.android.leanbacklauncher") ||
-                isPackageExists(context, "com.google.android.tvlauncher") || // Android TV 10
-                isPackageExists(context, "com.google.android.apps.tv.launcherx") || // Google TV Home
-                isPackageExists(context, "com.spocky.projengmenu"); // Projectivity launcher
+        return  isPackageExists(context, "com.amazon.tv.leanbacklauncher") // port of the official Android TV launcher (https://github.com/tsynik/LeanbackLauncher)
+            ||  isPackageExists(context, "com.google.android.leanbacklauncher")
+            ||  isPackageExists(context, "com.google.android.tvlauncher") // Android TV 10
+            ||  isPackageExists(context, "com.google.android.apps.tv.launcherx") // Google TV Home
+            ||  isPackageExists(context, "com.spocky.projengmenu") // Projectivity launcher
+            ||  isPackageExists(context, "com.tv.leanback.launcher"); // custom vendor tv launcher
     }
 
     public static boolean isGoogleTVLauncher(Context context) {
@@ -2382,5 +2383,18 @@ public final class Helpers {
         }
 
         array[to] = item;
+    }
+
+    public static int compareToIgnoreCase(String name1, String name2) {
+        if (name1 == null && name2 == null) {
+            return 0;
+        }
+        if (name1 == null) {
+            return -1; // nulls first
+        }
+        if (name2 == null) {
+            return 1;
+        }
+        return name1.compareToIgnoreCase(name2);
     }
 }
