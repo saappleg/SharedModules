@@ -236,7 +236,7 @@ final class OkHttpCommons {
                     break;
             }
         }
-        //setupProxy(okBuilder); // proxy configured in system props
+        setupProxy(okBuilder); // proxy configured in system props
         setupConnectionFix(okBuilder);
         setupConnectionParams(okBuilder);
         fixStreamResetError(okBuilder); // Should I move the line to Retrofit utils?
